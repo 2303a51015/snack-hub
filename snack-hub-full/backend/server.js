@@ -1,38 +1,62 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const path = require('path');
+
+dotenv.config();
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/snacks', require('./routes/snacks'));
+app.use('/api/orders', require('./routes/orders'));
+app.use('/api/ratings', require('./routes/ratings'));
+app.use('/api/users', require('./routes/users'));
+
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, '../frontend/index.html'));
+});
+
+const PORT = process.env.PORT || 5000;
+
 async function seedDatabase() {
-  const User   = require('./models/User');
-  const Snack  = require('./models/Snack');
+  const User = require('./models/User');
+  const Snack = require('./models/Snack');
   const bcrypt = require('bcryptjs');
 
   if (await User.countDocuments() > 0) {
-    console.log('ℹ️  Database already seeded — skipping.');
+    console.log('ℹ️ Database already seeded, skipping.');
     return;
   }
 
   console.log('🌱 Seeding demo data...');
 
   const demoUsers = [
-    { collegeId:'CS22B001', name:'Arjun Kumar',   dept:'CSE',   room:'A-204', password:'1234' },
-    { collegeId:'EC21B045', name:'Priya Sharma',  dept:'ECE',   room:'B-112', password:'1234' },
-    { collegeId:'ME22A033', name:'Rahul Nair',    dept:'MECH',  room:'C-308', password:'1234' },
-    { collegeId:'IT21C022', name:'Sneha Reddy',   dept:'IT',    room:'D-105', password:'1234' },
-    { collegeId:'EE23D011', name:'Karthik Menon', dept:'EEE',   room:'A-310', password:'1234' },
-    { collegeId:'CV22B078', name:'Divya Patel',   dept:'CIVIL', room:'C-201', password:'1234' },
-    { collegeId:'ME21A056', name:'Aditya Singh',  dept:'MECH',  room:'B-404', password:'1234' },
+    { collegeId: 'CS22B001', name: 'Arjun Kumar', dept: 'CSE', room: 'A-204', password: '1234' },
+    { collegeId: 'EC21B045', name: 'Priya Sharma', dept: 'ECE', room: 'B-112', password: '1234' },
+    { collegeId: 'ME22A033', name: 'Rahul Nair', dept: 'MECH', room: 'C-308', password: '1234' },
+    { collegeId: 'IT21C022', name: 'Sneha Reddy', dept: 'IT', room: 'D-105', password: '1234' },
+    { collegeId: 'EE23D011', name: 'Karthik Menon', dept: 'EEE', room: 'A-310', password: '1234' },
+    { collegeId: 'CV22B078', name: 'Divya Patel', dept: 'CIVIL', room: 'C-201', password: '1234' },
+    { collegeId: 'ME21A056', name: 'Aditya Singh', dept: 'MECH', room: 'B-404', password: '1234' }
   ];
 
-  const created = [];
-
   for (const u of demoUsers) {
-    const user = await User.create({
-      ...u,
-      password: await bcrypt.hash(u.password, 10)
-    });
-    created.push(user);
+    const exists = await User.findOne({ collegeId: u.collegeId });
+    if (!exists) {
+      await User.create({
+        ...u,
+        password: await bcrypt.hash(u.password, 10)
+      });
+    }
   }
 
-  const getUser = (id) => created.find(x => x.collegeId === id);
-
-  await Snack.insertMany([
+  const snacks = [
     {
       name: 'Lays Magic Masala',
       cat: 'Chips & Crisps',
@@ -41,8 +65,8 @@ async function seedDatabase() {
       emoji: '🍟',
       desc: 'Unopened packet',
       ownerId: 'EC21B045',
-      ownerName: getUser('EC21B045').name,
-      ownerRoom: getUser('EC21B045').room
+      ownerName: 'Priya Sharma',
+      ownerRoom: 'B-112'
     },
     {
       name: 'Frooti Mango Juice',
@@ -52,8 +76,30 @@ async function seedDatabase() {
       emoji: '🥭',
       desc: 'Chilled, buy fast!',
       ownerId: 'EC21B045',
-      ownerName: getUser('EC21B045').name,
-      ownerRoom: getUser('EC21B045').room
+      ownerName: 'Priya Sharma',
+      ownerRoom: 'B-112'
+    },
+    {
+      name: 'Parle-G Biscuits',
+      cat: 'Biscuits & Cookies',
+      price: 10,
+      qty: 10,
+      emoji: '🍪',
+      desc: 'Full pack, sealed',
+      ownerId: 'EC21B045',
+      ownerName: 'Priya Sharma',
+      ownerRoom: 'B-112'
+    },
+    {
+      name: 'Kurkure Masala Munch',
+      cat: 'Chips & Crisps',
+      price: 15,
+      qty: 4,
+      emoji: '🌶️',
+      desc: 'Extra spicy',
+      ownerId: 'EC21B045',
+      ownerName: 'Priya Sharma',
+      ownerRoom: 'B-112'
     },
     {
       name: 'Dairy Milk Silk',
@@ -63,8 +109,8 @@ async function seedDatabase() {
       emoji: '🍫',
       desc: 'Extra from care package',
       ownerId: 'ME22A033',
-      ownerName: getUser('ME22A033').name,
-      ownerRoom: getUser('ME22A033').room
+      ownerName: 'Rahul Nair',
+      ownerRoom: 'C-308'
     },
     {
       name: 'Maggi Masala Noodles',
@@ -74,8 +120,96 @@ async function seedDatabase() {
       emoji: '🍜',
       desc: 'Masala flavour, sealed',
       ownerId: 'ME22A033',
-      ownerName: getUser('ME22A033').name,
-      ownerRoom: getUser('ME22A033').room
+      ownerName: 'Rahul Nair',
+      ownerRoom: 'C-308'
+    },
+    {
+      name: 'Too Yumm! Multigrain',
+      cat: 'Chips & Crisps',
+      price: 10,
+      qty: 4,
+      emoji: '🥨',
+      desc: 'Healthier option',
+      ownerId: 'ME22A033',
+      ownerName: 'Rahul Nair',
+      ownerRoom: 'C-308'
+    },
+    {
+      name: 'Horlicks Biscuits',
+      cat: 'Biscuits & Cookies',
+      price: 25,
+      qty: 3,
+      emoji: '🫓',
+      desc: 'Health biscuits',
+      ownerId: 'ME22A033',
+      ownerName: 'Rahul Nair',
+      ownerRoom: 'C-308'
+    },
+    {
+      name: 'Cadbury 5 Star',
+      cat: 'Chocolates',
+      price: 20,
+      qty: 5,
+      emoji: '⭐',
+      desc: 'Classic 5 Star bar',
+      ownerId: 'ME22A033',
+      ownerName: 'Rahul Nair',
+      ownerRoom: 'C-308'
+    },
+    {
+      name: 'Yippee Noodles',
+      cat: 'Instant Noodles',
+      price: 15,
+      qty: 6,
+      emoji: '🍝',
+      desc: 'Magic masala flavour',
+      ownerId: 'IT21C022',
+      ownerName: 'Sneha Reddy',
+      ownerRoom: 'D-105'
+    },
+    {
+      name: 'Haldiram Aloo Bhujia',
+      cat: 'Namkeen',
+      price: 30,
+      qty: 3,
+      emoji: '🥔',
+      desc: 'Big packet, sharing size',
+      ownerId: 'IT21C022',
+      ownerName: 'Sneha Reddy',
+      ownerRoom: 'D-105'
+    },
+    {
+      name: 'Sting Energy Drink',
+      cat: 'Drinks & Juices',
+      price: 30,
+      qty: 4,
+      emoji: '⚡',
+      desc: 'Strawberry blast',
+      ownerId: 'IT21C022',
+      ownerName: 'Sneha Reddy',
+      ownerRoom: 'D-105'
+    },
+    {
+      name: 'KitKat Wafer Bar',
+      cat: 'Chocolates',
+      price: 30,
+      qty: 3,
+      emoji: '🍫',
+      desc: 'Have a break!',
+      ownerId: 'IT21C022',
+      ownerName: 'Sneha Reddy',
+      ownerRoom: 'D-105'
+    },
+    {
+      name: 'Pringles Original',
+      cat: 'Chips & Crisps',
+      price: 80,
+      qty: 1,
+      emoji: '🫙',
+      desc: 'Imported, rare find!',
+      ownerId: 'IT21C022',
+      ownerName: 'Sneha Reddy',
+      ownerRoom: 'D-105'
     },
     {
       name: 'Oreo Chocolate Cream',
@@ -85,10 +219,165 @@ async function seedDatabase() {
       emoji: '🖤',
       desc: 'Classic Oreos, sealed',
       ownerId: 'EE23D011',
-      ownerName: getUser('EE23D011').name,
-      ownerRoom: getUser('EE23D011').room
+      ownerName: 'Karthik Menon',
+      ownerRoom: 'A-310'
+    },
+    {
+      name: 'Roasted Peanuts',
+      cat: 'Nuts & Seeds',
+      price: 20,
+      qty: 7,
+      emoji: '🥜',
+      desc: 'Salted, great for study',
+      ownerId: 'EE23D011',
+      ownerName: 'Karthik Menon',
+      ownerRoom: 'A-310'
+    },
+    {
+      name: 'Maaza Mango Tetra',
+      cat: 'Drinks & Juices',
+      price: 25,
+      qty: 5,
+      emoji: '🧃',
+      desc: '200ml pack, chilled',
+      ownerId: 'EE23D011',
+      ownerName: 'Karthik Menon',
+      ownerRoom: 'A-310'
+    },
+    {
+      name: 'Bikano Chana Chur',
+      cat: 'Namkeen',
+      price: 20,
+      qty: 4,
+      emoji: '🫘',
+      desc: 'Crunchy and spicy',
+      ownerId: 'EE23D011',
+      ownerName: 'Karthik Menon',
+      ownerRoom: 'A-310'
+    },
+    {
+      name: 'Eclairs Toffees',
+      cat: 'Sweets & Candies',
+      price: 15,
+      qty: 6,
+      emoji: '🍬',
+      desc: 'Chocolate eclairs 10pcs',
+      ownerId: 'CV22B078',
+      ownerName: 'Divya Patel',
+      ownerRoom: 'C-201'
+    },
+    {
+      name: 'Bournvita Health Drink',
+      cat: 'Drinks & Juices',
+      price: 40,
+      qty: 2,
+      emoji: '☕',
+      desc: '200g pack',
+      ownerId: 'CV22B078',
+      ownerName: 'Divya Patel',
+      ownerRoom: 'C-201'
+    },
+    {
+      name: 'Hide & Seek Choco Chip',
+      cat: 'Biscuits & Cookies',
+      price: 25,
+      qty: 4,
+      emoji: '🍪',
+      desc: 'Dark chocolate chips',
+      ownerId: 'CV22B078',
+      ownerName: 'Divya Patel',
+      ownerRoom: 'C-201'
+    },
+    {
+      name: 'Sunflower Seeds Pack',
+      cat: 'Nuts & Seeds',
+      price: 25,
+      qty: 3,
+      emoji: '🌻',
+      desc: 'Roasted, lightly salted',
+      ownerId: 'CV22B078',
+      ownerName: 'Divya Patel',
+      ownerRoom: 'C-201'
+    },
+    {
+      name: 'Thums Up 500ml',
+      cat: 'Drinks & Juices',
+      price: 35,
+      qty: 3,
+      emoji: '🥤',
+      desc: 'Chilled bottle',
+      ownerId: 'ME21A056',
+      ownerName: 'Aditya Singh',
+      ownerRoom: 'B-404'
+    },
+    {
+      name: 'Doritos Nacho Cheese',
+      cat: 'Chips & Crisps',
+      price: 60,
+      qty: 2,
+      emoji: '🌽',
+      desc: 'Imported bag',
+      ownerId: 'ME21A056',
+      ownerName: 'Aditya Singh',
+      ownerRoom: 'B-404'
+    },
+    {
+      name: 'Kaju Katli (100g)',
+      cat: 'Sweets & Candies',
+      price: 70,
+      qty: 1,
+      emoji: '💎',
+      desc: 'Home-made by mom!',
+      ownerId: 'ME21A056',
+      ownerName: 'Aditya Singh',
+      ownerRoom: 'B-404'
+    },
+    {
+      name: 'Cup Noodles Chicken',
+      cat: 'Instant Noodles',
+      price: 30,
+      qty: 5,
+      emoji: '🍲',
+      desc: 'Just add hot water',
+      ownerId: 'ME21A056',
+      ownerName: 'Aditya Singh',
+      ownerRoom: 'B-404'
     }
-  ]);
+  ];
 
-  console.log('✅ Seeded users and snacks successfully!');
+  const existingSnacks = await Snack.countDocuments();
+  if (existingSnacks === 0) {
+    await Snack.insertMany(snacks);
+    console.log(`✅ Seeded ${demoUsers.length} users and ${snacks.length} snacks!`);
+  } else {
+    console.log('ℹ️ Snacks already exist, skipping snack seed.');
+  }
 }
+
+mongoose.connect(process.env.MONGO_URI)
+  .then(async () => {
+    console.log('✅ MongoDB connected successfully');
+
+    try {
+      await seedDatabase();
+    } catch (err) {
+      console.log('⚠️ Seeding failed, but continuing server...');
+      console.log(err.message);
+    }
+
+    app.listen(PORT, () => {
+      console.log(`🚀 SnackHub server running on port ${PORT}`);
+    });
+  })
+  .catch(err => {
+    console.error('❌ MongoDB connection error:', err.message);
+    process.exit(1);
+  });
+
+process.on('uncaughtException', (err) => {
+  console.log('🔥 Uncaught Exception:', err.message);
+});
+
+process.on('unhandledRejection', (err) => {
+  console.log('🔥 Unhandled Rejection:', err.message);
+});
